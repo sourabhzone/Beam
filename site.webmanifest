@@ -1,0 +1,12 @@
+{
+  "name": "Beam",
+  "short_name": "Beam",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#03050b",
+  "theme_color": "#03050b",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
