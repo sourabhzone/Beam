@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1240e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Beam — fast file transfer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: precise, quick, quietly technical — a tool that just works.
+   IDEA: an engineering datasheet / dispatch slip: one code, one link, one beam.
+   PICTURE: the drop zone itself, a large cobalt field the files fly into.
+   COLOUR+TYPE: cobalt #1240e0, white, black, pale #eef2ff; Space Grotesk + Inter.
+   LAYOUT: cobalt title strip, then one calm column: connect → drop → transfers. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#eef1fb);--mute:light-dark(#5a6072,#9aa3bd);--pale:light-dark(#eef2ff,#141a2e);--line:light-dark(#d9def0,#232b45);--co:#1240e0;--co2:light-dark(#0d32b8,#4d74ff);--ok:light-dark(#0b7a43,#3ddc8a);--bad:light-dark(#c3122f,#ff6b81)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+button,input,textarea{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:1.5px solid var(--co2);background:var(--co);color:#fff;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--co2)}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #ff3d7f;outline-offset:2px}
+.wrap{max-width:880px;margin:0 auto;padding:0 max(4vw,16px)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<style>
+.strip{background:var(--co);color:#fff;padding:calc(env(safe-area-inset-top) + 18px) 0 18px}
+.strip .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.strip h1{margin:0;font-size:32px;line-height:1.05;letter-spacing:-.01em}
+.strip p{margin:0;opacity:.85;font-size:15px}
+.logo{width:34px;height:34px;flex:none}
+.state{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:99px}
+.dot{width:9px;height:9px;border-radius:50%;background:#ffd23f}
+.dot.on{background:#3ddc8a}.dot.off{background:#ff6b81}
+</style>
+<header class="strip"><div class="wrap">
+  <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#fff"/><path d="M8 22 L26 12" stroke="#1240e0" stroke-width="3.5" stroke-linecap="round"/><circle cx="8" cy="22" r="3.4" fill="#1240e0"/><circle cx="26" cy="12" r="3.4" fill="#1240e0"/></svg>
+  <div><h1>Beam</h1><p>Device to device. No upload, no account.</p></div>
+  <div class="state" role="status"><span class="dot" id="dot"></span><span id="stateTxt">Starting…</span></div>
+</div></header>
+
+<style>
+.pair{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0;border:1.5px solid var(--line);border-radius:16px;overflow:hidden;margin-top:24px}
+.pair>section{padding:24px}
+.mine{background:var(--pale)}
+.lbl{font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:500}
+.code{font-size:clamp(40px,9vw,58px);font-weight:700;letter-spacing:.06em;line-height:1;margin:0 0 16px;font-variant-numeric:tabular-nums}
+.code.wait{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.qrrow{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+#qr{background:#fff;padding:10px;border-radius:10px;width:152px;height:152px;flex:none}
+#qr img,#qr canvas{width:132px!important;height:132px!important}
+.qrrow p{margin:0 0 10px;font-size:14px;color:var(--mute);max-width:24ch}
+.join h2{font-size:22px;margin:0 0 6px}
+.join p{margin:0 0 16px;color:var(--mute);font-size:15px}
+.in{width:100%;min-height:52px;padding:10px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-family:"Space Grotesk",sans-serif;font-size:24px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
+.err{color:var(--bad);font-size:14px;min-height:22px;margin:8px 0 0}
+.scanbtn{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+.scan{position:fixed;inset:0;z-index:50;background:#05070e;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);color:#fff}
+.vf{position:relative;width:min(88vw,420px);aspect-ratio:1;border-radius:20px;overflow:hidden;background:#111}
+.vf video{width:100%;height:100%;object-fit:cover;display:block}
+.vf .frame{position:absolute;inset:14%;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.vf .ln{position:absolute;left:14%;right:14%;top:50%;height:2px;background:#4d74ff;box-shadow:0 0 12px #4d74ff;animation:sweep 2s ease-in-out infinite}
+@keyframes sweep{0%,100%{transform:translateY(-110px)}50%{transform:translateY(110px)}}
+.scan p{margin:16px 0;text-align:center;max-width:32ch;opacity:.9}
+.scan .btn{background:#fff;color:#0b0d14;border-color:#fff}
+@media(max-width:640px){.pair{grid-template-columns:1fr}.pair>section{padding:20px}}
+</style>
+<main class="wrap">
+<div class="pair" id="pairBox">
+  <section class="mine">
+    <p class="lbl">This device's code</p>
+    <p class="code num wait" id="myCode">······</p>
+    <div class="qrrow">
+      <div id="qr" aria-label="QR code to join this device"></div>
+      <div><p>On the other device, tap “Scan QR code”, or type this code there.</p>
+      <button class="btn ghost" id="copyLink">Copy link</button></div>
+    </div>
+  </section>
+  <section class="join">
+    <h2>Join a device</h2>
+    <p>Enter the code shown on the other device.</p>
+    <form id="joinForm" autocomplete="off">
+      <input class="in" id="joinCode" maxlength="6" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="ABC123" aria-label="Other device's code">
+      <button class="btn" id="joinBtn" style="width:100%">Connect</button>
+    </form>
+    <button class="btn ghost scanbtn" id="scanBtn" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg>
+      Scan QR code
+    </button>
+    <p class="err" id="err"></p>
+  </section>
+</div>
+
+<style>
+.live{margin-top:24px}
+.peerbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.peerbar b{font-family:"Space Grotesk",sans-serif;font-size:20px}
+.tag{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--pale);color:var(--co2);font-weight:600}
+.peerbar .btn{margin-left:auto}
+.drop{position:relative;display:grid;place-items:center;text-align:center;min-height:clamp(220px,34vh,320px);border-radius:18px;background:var(--co);color:#fff;cursor:pointer;overflow:hidden;padding:24px;transition:transform .15s}
+.drop.over{transform:scale(1.015)}
+.drop svg{position:absolute;inset:0;width:100%;height:100%;opacity:.22;pointer-events:none}
+.drop h2{margin:0 0 6px;font-size:clamp(26px,5vw,38px);line-height:1.05;position:relative}
+.drop p{margin:0;opacity:.85;position:relative}
+.drop .btn{background:#fff;color:var(--co);border-color:#fff;margin-top:16px;position:relative}
+.txt{display:flex;gap:10px;margin-top:12px}
+.txt textarea{flex:1;min-height:48px;max-height:160px;padding:11px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);resize:vertical}
+</style>
+<section class="live hide" id="live">
+  <div class="peerbar">
+    <span class="dot on"></span><span>Connected to</span><b id="peerCode"></b>
+    <span class="tag" id="route">Checking route…</span>
+    <button class="btn ghost" id="discBtn">Disconnect</button>
+  </div>
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><g stroke="#fff" stroke-width="1.2" fill="none"><path d="M-10 170 L410 30"/><path d="M-10 190 L410 50"/><path d="M-10 150 L410 10"/><path d="M-10 210 L410 70"/></g></svg>
+    <div>
+      <h2>Drop files to beam</h2>
+      <p>Any type, any size, as many as you like.</p>
+      <span class="btn">Choose files</span>
+    </div>
+    <input type="file" id="pick" multiple hidden>
+  </label>
+  <form class="txt" id="txtForm">
+    <textarea id="txtIn" placeholder="Or send a link or a note…" aria-label="Text to send"></textarea>
+    <button class="btn">Send</button>
+  </form>
+</section>
+
+<style>
+.list{margin:28px 0 0;padding:0;list-style:none}
+.list h3{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 8px}
+.item{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.ico{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--pale);color:var(--co2);font:700 11px "Space Grotesk",sans-serif;text-transform:uppercase}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.bar{height:5px;background:var(--pale);border-radius:9px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--co2);border-radius:9px}
+.item.done .bar i{background:var(--ok)}
+.item a.btn,.item button.btn{min-height:40px;padding:8px 14px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.note{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}
+.empty{color:var(--mute);font-size:15px;padding:14px 0;border-top:1px solid var(--line)}
+</style>
+<section class="list hide" id="listBox">
+  <h3>Transfers</h3>
+  <ul class="list" id="list" style="margin:0"><li class="empty" id="empty">Nothing yet. Files you send or receive appear here.</li></ul>
+</section>
+
+<style>
+.how{margin:40px 0 0;padding:24px 0 calc(env(safe-area-inset-bottom) + 32px);border-top:1.5px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;font-size:15px;color:var(--mute)}
+.how b{display:block;color:var(--ink);font-family:"Space Grotesk",sans-serif;font-size:17px;margin-bottom:4px}
+@media(max-width:640px){.how{grid-template-columns:1fr}}
+</style>
+<footer class="how">
+  <div><b>Direct</b>Files travel straight between devices over an encrypted WebRTC link. On the same Wi-Fi they never leave your network.</div>
+  <div><b>Fast</b>Large chunks with flow control keep the link full. Speed is limited by your Wi-Fi, not a server.</div>
+  <div><b>Everywhere</b>Works in Safari on iPhone and iPad, Chrome on Android, and Edge or Chrome on Windows. Keep both screens open while sending.</div>
+</footer>
+</main>
+
+<div class="scan hide" id="scan" role="dialog" aria-modal="true" aria-label="Scan QR code">
+  <div class="vf"><video id="cam" playsinline muted autoplay></video><div class="frame"></div><div class="ln"></div></div>
+  <p id="scanMsg">Point the camera at the QR code on the other device.</p>
+  <button class="btn" id="scanClose" type="button">Cancel</button>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PREFIX='beam-v1-';
+const ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const HIGH=8*1024*1024, LOW=1*1024*1024;
+let peer=null, conn=null, dc=null, myCode='', chunk=65536;
+const sendQ=[]; let sending=false;
+let rx=null; // current incoming file
+let wake=null;
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB';
+const fmtT=s=>!isFinite(s)?'':s<60?Math.ceil(s)+'s':Math.floor(s/60)+'m '+Math.ceil(s%60)+'s';
+const ext=n=>{const m=/\.([a-z0-9]{1,4})$/i.exec(n);return m?m[1]:'file'};
+const genCode=()=>{const a=new Uint32Array(6);crypto.getRandomValues(a);return [...a].map(x=>ALPHA[x%ALPHA.length]).join('')};
+const clean=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+
+function setState(t,cls){$('stateTxt').textContent=t;$('dot').className='dot '+(cls||'')}
+function err(t){$('err').textContent=t||''}
+
+async function lockWake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}}
+function unlockWake(){try{wake&&wake.release()}catch(e){}wake=null}
+
+function start(code){
+  myCode=code||genCode();
+  setState('Starting…');
+  peer=new Peer(PREFIX+myCode,{debug:0});
+  peer.on('open',()=>{
+    $('myCode').textContent=myCode;$('myCode').classList.remove('wait');
+    setState('Ready','on');
+    const link=location.origin+location.pathname+'#'+myCode;
+    $('qr').innerHTML='';
+    try{new QRCode($('qr'),{text:link,width:132,height:132,correctLevel:QRCode.CorrectLevel.M})}catch(e){}
+    const h=clean(location.hash.slice(1));
+    if(h&&h!==myCode&&!conn){history.replaceState(null,'',location.pathname);join(h)}
+  });
+  peer.on('connection',c=>{ if(conn&&conn.open){c.on('open',()=>c.close());return} attach(c) });
+  peer.on('disconnected',()=>{setState('Reconnecting…');setTimeout(()=>{try{peer.reconnect()}catch(e){}},800)});
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'){peer.destroy();start();return}
+    if(e.type==='peer-unavailable'){err('No device found with that code. Check it and make sure Beam is open there.');$('joinBtn').disabled=false;return}
+    if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){setState('Offline','off');err('Can’t reach the pairing service. Check your internet connection.');return}
+    err('Connection problem: '+e.type);$('joinBtn').disabled=false;
+  });
+}
+
+function join(code){
+  code=clean(code);
+  if(code.length!==6){err('Codes are 6 characters.');return}
+  if(code===myCode){err('That’s this device’s own code. Enter the other one.');return}
+  err('');$('joinBtn').disabled=true;setState('Connecting…');
+  attach(peer.connect(PREFIX+code,{reliable:true,serialization:'raw'}));
+  setTimeout(()=>{if(!conn||!conn.open){$('joinBtn').disabled=false;if(!$('err').textContent)err('Still trying… make sure both devices have Beam open.')}},12000);
+}
+
+function attach(c){
+  conn=c;
+  c.on('open',()=>{
+    dc=c.dataChannel; dc.binaryType='arraybuffer';
+    dc.bufferedAmountLowThreshold=LOW;
+    const max=c.peerConnection&&c.peerConnection.sctp&&c.peerConnection.sctp.maxMessageSize;
+    chunk=Math.max(16384,Math.min(256*1024,max||65536));
+    $('peerCode').textContent=c.peer.replace(PREFIX,'');
+    $('pairBox').classList.add('hide');$('live').classList.remove('hide');$('listBox').classList.remove('hide');
+    $('joinBtn').disabled=false;err('');setState('Connected','on');
+    detectRoute();
+  });
+  c.on('data',onData);
+  c.on('close',onClose);
+  c.on('error',()=>onClose());
+}
+
+function onClose(){
+  if(!conn)return;
+  conn=null;dc=null;sendQ.length=0;sending=false;
+  if(rx){rx.row.meta('Interrupted');rx=null}
+  $('live').classList.add('hide');$('pairBox').classList.remove('hide');
+  setState(peer&&!peer.disconnected?'Ready':'Offline',peer&&!peer.disconnected?'on':'off');
+  unlockWake();
+}
+
+async function detectRoute(){
+  const t=$('route');
+  try{
+    await new Promise(r=>setTimeout(r,1200));
+    const st=await conn.peerConnection.getStats();let pair=null;
+    st.forEach(s=>{if(s.type==='transport'&&s.selectedCandidatePairId)pair=st.get(s.selectedCandidatePairId)});
+    if(!pair)st.forEach(s=>{if(s.type==='candidate-pair'&&(s.selected||s.nominated)&&s.state==='succeeded')pair=s});
+    const loc=pair&&st.get(pair.localCandidateId),rem=pair&&st.get(pair.remoteCandidateId);
+    const types=[loc&&loc.candidateType,rem&&rem.candidateType];
+    t.textContent=types.includes('relay')?'Relayed — slower':types.every(x=>x==='host')?'Direct · local network':pair?'Direct · internet':'Direct';
+  }catch(e){t.textContent='Direct'}
+}
+
+/* ---------- transfer list ---------- */
+function addRow(dir,name,size){
+  $('empty')&&$('empty').remove();
+  const li=document.createElement('li');li.className='item';
+  li.innerHTML=`<div class="ico">${esc(ext(name))}</div><div><div class="nm"></div><div class="meta"></div><div class="bar"><i></i></div></div><div class="act"></div>`;
+  li.querySelector('.nm').textContent=(dir==='out'?'↑ ':'↓ ')+name;
+  $('list').prepend(li);
+  const bar=li.querySelector('.bar i'),meta=li.querySelector('.meta'),act=li.querySelector('.act');
+  return{li,size,t0:performance.now(),
+    meta:t=>meta.textContent=t,
+    prog(n){const p=size?n/size:1;bar.style.width=(p*100).toFixed(1)+'%';const s=(performance.now()-this.t0)/1000,sp=n/Math.max(s,.001);meta.textContent=`${fmt(n)} of ${fmt(size)} · ${fmt(sp)}/s${p<1?' · '+fmtT((size-n)/sp)+' left':''}`},
+    done(extra){bar.style.width='100%';li.classList.add('done');const s=(performance.now()-this.t0)/1000;meta.textContent=`${fmt(size)} · ${s<.1?'instant':s.toFixed(1)+'s'} · avg ${fmt(size/Math.max(s,.001))}/s${extra?' · '+extra:''}`},
+    act};
+}
+function addNote(dir,text){
+  $('empty')&&$('empty').remove();
+  const li=document.createElement('li');li.className='item done';
+  li.innerHTML=`<div class="ico">txt</div><div><div class="nm note"></div><div class="meta">${dir==='out'?'Sent':'Received'} text</div></div><div class="act"><button class="btn ghost">Copy</button></div>`;
+  li.querySelector('.note').textContent=text;
+  const b=li.querySelector('button');
+  b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch(e){b.textContent='Select & copy'}setTimeout(()=>b.textContent='Copy',1600)};
+  if(/^https?:\/\/\S+$/.test(text.trim())){const a=document.createElement('a');a.className='btn';a.href=text.trim();a.target='_blank';a.rel='noopener';a.textContent='Open';a.style.marginLeft='6px';li.querySelector('.act').append(a)}
+  $('list').prepend(li);
+}
+
+/* ---------- sending ---------- */
+function queue(files){for(const f of files)sendQ.push({f,row:addRow('out',f.name,f.size)});pump()}
+function waitLow(){return new Promise(r=>{if(!dc||dc.bufferedAmount<=LOW)return r();const h=()=>{dc&&dc.removeEventListener('bufferedamountlow',h);r()};dc.addEventListener('bufferedamountlow',h);const iv=setInterval(()=>{if(!dc||dc.bufferedAmount<=LOW){clearInterval(iv);h()}},200)})}
+async function pump(){
+  if(sending||!dc)return;sending=true;lockWake();
+  while(sendQ.length&&dc){
+    const {f,row}=sendQ.shift();
+    try{
+      dc.send(JSON.stringify({t:'meta',name:f.name,size:f.size,type:f.type||'application/octet-stream'}));
+      row.t0=performance.now();let off=0,next=f.slice(0,chunk).arrayBuffer(),last=0;
+      while(off<f.size){
+        const buf=await next;off+=buf.byteLength;
+        if(off<f.size)next=f.slice(off,off+chunk).arrayBuffer();
+        if(dc.bufferedAmount>HIGH)await waitLow();
+        if(!dc)throw 0;
+        dc.send(buf);
+        const now=performance.now();if(now-last>120){row.prog(off-dc.bufferedAmount>0?off-dc.bufferedAmount:0);last=now}
+      }
+      dc.send(JSON.stringify({t:'end'}));
+      await waitLow();
+      while(dc&&dc.bufferedAmount>0){row.prog(f.size-dc.bufferedAmount);await new Promise(r=>setTimeout(r,60))}
+      row.done('sent');
+    }catch(e){row.meta('Failed — connection lost');break}
+  }
+  sending=false;if(!rx)unlockWake();
+}
+
+/* ---------- receiving ---------- */
+function onData(d){
+  if(typeof d==='string'){
+    let m;try{m=JSON.parse(d)}catch(e){return}
+    if(m.t==='meta'){rx={name:String(m.name||'file'),size:+m.size||0,type:String(m.type||''),parts:[],got:0,last:0,row:addRow('in',String(m.name||'file'),+m.size||0)};lockWake();if(!rx.size)finish()}
+    else if(m.t==='end'){rx&&finish()}
+    else if(m.t==='text'){addNote('in',String(m.text||''))}
+    return;
+  }
+  if(!rx)return;
+  const buf=d instanceof ArrayBuffer?d:d.buffer?d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength):null;
+  if(!buf)return;
+  rx.parts.push(buf);rx.got+=buf.byteLength;
+  const now=performance.now();if(now-rx.last>120){rx.row.prog(rx.got);rx.last=now}
+}
+function finish(){
+  const r=rx;rx=null;
+  const blob=new Blob(r.parts,{type:r.type||'application/octet-stream'});r.parts=null;
+  const url=URL.createObjectURL(blob);
+  r.row.done('received');
+  const a=document.createElement('a');a.className='btn';a.href=url;a.download=r.name;a.textContent='Save';
+  r.row.act.append(a);
+  if(/^(image|video|audio)\/|pdf$/.test(r.type)){const v=document.createElement('a');v.className='btn ghost';v.href=url;v.target='_blank';v.rel='noopener';v.textContent='Open';v.style.marginLeft='6px';r.row.act.append(v)}
+  if(!sending)unlockWake();
+}
+
+/* ---------- UI wiring ---------- */
+$('joinForm').addEventListener('submit',e=>{e.preventDefault();join($('joinCode').value)});
+$('joinCode').addEventListener('input',e=>{const v=clean(e.target.value);if(v!==e.target.value)e.target.value=v;err('')});
+$('copyLink').addEventListener('click',async()=>{const l=location.origin+location.pathname+'#'+myCode;try{await navigator.clipboard.writeText(l);$('copyLink').textContent='Copied'}catch(e){$('copyLink').textContent=l}setTimeout(()=>$('copyLink').textContent='Copy link',2000)});
+$('discBtn').addEventListener('click',()=>{try{conn&&conn.close()}catch(e){}onClose()});
+$('pick').addEventListener('change',e=>{queue([...e.target.files]);e.target.value=''});
+const drop=$('drop');
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>{const fs=[...(e.dataTransfer.files||[])];if(fs.length)queue(fs)});
+document.addEventListener('paste',e=>{if(!dc||e.target.id==='txtIn')return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(fs.length)queue(fs)});
+$('txtForm').addEventListener('submit',e=>{e.preventDefault();const t=$('txtIn').value;if(!t.trim()||!dc)return;dc.send(JSON.stringify({t:'text',text:t}));addNote('out',t);$('txtIn').value=''});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(sending||rx))lockWake()});
+window.addEventListener('beforeunload',e=>{if(sending||rx){e.preventDefault();e.returnValue=''}});
+window.addEventListener('hashchange',()=>{const h=clean(location.hash.slice(1));if(h&&!conn&&peer&&peer.open)join(h)});
+
+/* ---------- in-app QR scanner ---------- */
+let stream=null,scanning=false,detector=null;
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+function codeFrom(txt){txt=String(txt||'').trim();const i=txt.lastIndexOf('#');return clean(i>=0?txt.slice(i+1):txt)}
+function loadJsQR(){return window.jsQR?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';s.onload=ok;s.onerror=no;document.head.append(s)})}
+async function openScan(){
+  err('');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){err('Camera isn’t available here. Open Beam over HTTPS, or type the code.');return}
+  $('scan').classList.remove('hide');$('scanMsg').textContent='Starting camera…';
+  try{
+    if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('qr_code'))detector=new BarcodeDetector({formats:['qr_code']})}catch(e){}}
+    if(!detector)await loadJsQR();
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    const v=$('cam');v.srcObject=stream;await v.play();
+    $('scanMsg').textContent='Point the camera at the QR code on the other device.';
+    scanning=true;tick();
+  }catch(e){
+    closeScan();
+    err(e&&e.name==='NotAllowedError'?'Camera permission was denied. Allow it in your browser settings, or type the code.':e&&e.name==='NotFoundError'?'No camera found on this device. Type the code instead.':'Couldn’t start the camera. Type the code instead.');
+  }
+}
+async function tick(){
+  if(!scanning)return;
+  const v=$('cam');let txt=null;
+  try{
+    if(v.readyState>=2&&v.videoWidth){
+      if(detector){const r=await detector.detect(v);if(r.length)txt=r[0].rawValue}
+      else if(window.jsQR){
+        const s=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));
+        cv.width=Math.round(v.videoWidth*s);cv.height=Math.round(v.videoHeight*s);
+        cx.drawImage(v,0,0,cv.width,cv.height);
+        const img=cx.getImageData(0,0,cv.width,cv.height);
+        const r=jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'});if(r)txt=r.data;
+      }
+    }
+  }catch(e){}
+  if(txt){
+    const c=codeFrom(txt);
+    if(c.length===6){if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}closeScan();$('joinCode').value=c;join(c);return}
+    $('scanMsg').textContent='That QR code isn’t a Beam code. Try again.';
+  }
+  setTimeout(()=>requestAnimationFrame(tick),90);
+}
+function closeScan(){
+  scanning=false;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $('cam').srcObject=null;$('scan').classList.add('hide');
+}
+$('scanBtn').addEventListener('click',openScan);
+$('scanClose').addEventListener('click',closeScan);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scanning)closeScan()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&scanning)closeScan()});
+
+if(!window.Peer){setState('Offline','off');err('Couldn’t load the connection library. Check your internet connection and reload.')}
+else if(!window.RTCPeerConnection){setState('Unsupported','off');err('This browser doesn’t support direct transfers. Try Safari, Chrome or Edge.')}
+else start();
+}
+</script>
+</body>
+</html>
