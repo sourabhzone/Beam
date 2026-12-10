@@ -3,28 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1240e0">
+<meta name="theme-color" content="#1240e0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0d18" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Beam">
 <title>Beam — fast file transfer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect width='34' height='34' rx='9' fill='%231240e0'/%3E%3Cpath d='M9 23L25 11' stroke='%23fff' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='9' cy='23' r='3.6' fill='%23fff'/%3E%3Ccircle cx='25' cy='11' r='3.6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* VOICE: precise, quick, quietly technical — a tool that just works.
-   IDEA: an engineering datasheet / dispatch slip: one code, one link, one beam.
-   PICTURE: the drop zone itself, a large cobalt field the files fly into.
-   COLOUR+TYPE: cobalt #1240e0, white, black, pale #eef2ff; Space Grotesk + Inter.
-   LAYOUT: cobalt title strip, then one calm column: connect → drop → transfers. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#eef1fb);--mute:light-dark(#5a6072,#9aa3bd);--pale:light-dark(#eef2ff,#141a2e);--line:light-dark(#d9def0,#232b45);--co:#1240e0;--co2:light-dark(#0d32b8,#4d74ff);--ok:light-dark(#0b7a43,#3ddc8a);--bad:light-dark(#c3122f,#ff6b81)}
+/* VOICE: quick, calm, confident — a tool that feels native on every device.
+   IDEA: a radar that finds the other device, then a beam that links the two.
+   PICTURE: pulsing radar around this device; once paired, two devices joined by a moving beam.
+   COLOUR+TYPE: cobalt #1240e0 leads, white / deep #0a0d18 ground, pale cobalt panels, mint for done; Space Grotesk + Inter.
+   LAYOUT: one centred app column (max 560px), stacked cards, thumb-reachable buttons. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--card:light-dark(#f3f5fd,#121831);--card2:light-dark(#e7ecfd,#1a2243);--ink:light-dark(#0b0d14,#eef1fb);--mute:light-dark(#5a6072,#98a2c0);--line:light-dark(#dfe4f3,#232c4d);--co:#1240e0;--co2:light-dark(#1240e0,#5b80ff);--ok:light-dark(#0b8a4c,#3ddc8a);--bad:light-dark(#c3122f,#ff6b81);--r:18px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-h1,h2,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.gro{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
 button,input,textarea{font:inherit;font-size:16px;color:inherit}
-.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:1.5px solid var(--co2);background:var(--co);color:#fff;font-weight:600;cursor:pointer}
-.btn.ghost{background:transparent;color:var(--co2)}
-.btn:disabled{opacity:.45;cursor:default}
+.btn{min-height:48px;padding:12px 20px;border-radius:14px;border:0;background:var(--co);color:#fff;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .1s,filter .15s}
+.btn:active{transform:scale(.97)}.btn:hover{filter:brightness(1.08)}
+.btn.soft{background:var(--card2);color:var(--co2)}
+.btn.line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.full{width:100%}.btn svg{flex:none}
 :focus-visible{outline:3px solid #ff3d7f;outline-offset:2px}
-.wrap{max-width:880px;margin:0 auto;padding:0 max(4vw,16px)}
+.app{max-width:560px;margin:0 auto;padding:0 16px calc(env(safe-area-inset-bottom) + 28px)}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -34,141 +40,210 @@ button,input,textarea{font:inherit;font-size:16px;color:inherit}
 <body>
 
 <style>
-.strip{background:var(--co);color:#fff;padding:calc(env(safe-area-inset-top) + 18px) 0 18px}
-.strip .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.strip h1{margin:0;font-size:32px;line-height:1.05;letter-spacing:-.01em}
-.strip p{margin:0;opacity:.85;font-size:15px}
-.logo{width:34px;height:34px;flex:none}
-.state{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:99px}
-.dot{width:9px;height:9px;border-radius:50%;background:#ffd23f}
-.dot.on{background:#3ddc8a}.dot.off{background:#ff6b81}
+.top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 14px) 0 10px}
+.top h1{margin:0;font-size:24px;letter-spacing:-.01em}
+.logo{width:32px;height:32px;flex:none}
+.pill{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;background:var(--card);padding:7px 12px;border-radius:99px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#f5b400;flex:none}
+.dot.on{background:var(--ok)}.dot.off{background:var(--bad)}
 </style>
-<header class="strip"><div class="wrap">
-  <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#fff"/><path d="M8 22 L26 12" stroke="#1240e0" stroke-width="3.5" stroke-linecap="round"/><circle cx="8" cy="22" r="3.4" fill="#1240e0"/><circle cx="26" cy="12" r="3.4" fill="#1240e0"/></svg>
-  <div><h1>Beam</h1><p>Device to device. No upload, no account.</p></div>
-  <div class="state" role="status"><span class="dot" id="dot"></span><span id="stateTxt">Starting…</span></div>
-</div></header>
+<div class="app">
+<header class="top">
+  <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1240e0"/><path d="M9 23L25 11" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="9" cy="23" r="3.6" fill="#fff"/><circle cx="25" cy="11" r="3.6" fill="#fff"/></svg>
+  <h1>Beam</h1>
+  <div class="pill" role="status"><span class="dot" id="dot"></span><span id="stateTxt">Starting…</span></div>
+</header>
 
 <style>
-.pair{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0;border:1.5px solid var(--line);border-radius:16px;overflow:hidden;margin-top:24px}
-.pair>section{padding:24px}
-.mine{background:var(--pale)}
-.lbl{font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:500}
-.code{font-size:clamp(40px,9vw,58px);font-weight:700;letter-spacing:.06em;line-height:1;margin:0 0 16px;font-variant-numeric:tabular-nums}
-.code.wait{animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.35}}
-.qrrow{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-#qr{background:#fff;padding:10px;border-radius:10px;width:152px;height:152px;flex:none}
-#qr img,#qr canvas{width:132px!important;height:132px!important}
-.qrrow p{margin:0 0 10px;font-size:14px;color:var(--mute);max-width:24ch}
-.join h2{font-size:22px;margin:0 0 6px}
-.join p{margin:0 0 16px;color:var(--mute);font-size:15px}
-.in{width:100%;min-height:52px;padding:10px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-family:"Space Grotesk",sans-serif;font-size:24px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
-.err{color:var(--bad);font-size:14px;min-height:22px;margin:8px 0 0}
-.scanbtn{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
-.scan{position:fixed;inset:0;z-index:50;background:#05070e;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);color:#fff}
-.vf{position:relative;width:min(88vw,420px);aspect-ratio:1;border-radius:20px;overflow:hidden;background:#111}
-.vf video{width:100%;height:100%;object-fit:cover;display:block}
-.vf .frame{position:absolute;inset:14%;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
-.vf .ln{position:absolute;left:14%;right:14%;top:50%;height:2px;background:#4d74ff;box-shadow:0 0 12px #4d74ff;animation:sweep 2s ease-in-out infinite}
-@keyframes sweep{0%,100%{transform:translateY(-110px)}50%{transform:translateY(110px)}}
-.scan p{margin:16px 0;text-align:center;max-width:32ch;opacity:.9}
-.scan .btn{background:#fff;color:#0b0d14;border-color:#fff}
-@media(max-width:640px){.pair{grid-template-columns:1fr}.pair>section{padding:20px}}
+.radar{position:relative;height:clamp(240px,34vh,280px);display:grid;place-items:center;margin:0 0 6px;overflow:hidden}
+.radar .ring{position:absolute;width:110px;height:110px;border-radius:50%;border:2px solid var(--co2);opacity:0;animation:ping 3s cubic-bezier(.2,.6,.3,1) infinite}
+.radar .ring:nth-child(2){animation-delay:1s}.radar .ring:nth-child(3){animation-delay:2s}
+@keyframes ping{0%{transform:scale(.8);opacity:.55}100%{transform:scale(2.3);opacity:0}}
+.radar .static{position:absolute;border-radius:50%;border:1px dashed var(--line)}
+.me{position:relative;width:104px;height:104px;border-radius:50%;background:var(--co);display:grid;place-items:center;color:#fff;box-shadow:0 14px 40px -10px rgba(18,64,224,.65),inset 0 -6px 0 rgba(0,0,0,.12)}
+.me svg{width:44px;height:44px}
+.whoami{text-align:center;margin:0 0 18px}
+.whoami b{display:block;font-family:"Space Grotesk",sans-serif;font-size:22px;line-height:1.15}
+.whoami span{color:var(--mute);font-size:15px}
 </style>
-<main class="wrap">
-<div class="pair" id="pairBox">
-  <section class="mine">
-    <p class="lbl">This device's code</p>
-    <p class="code num wait" id="myCode">······</p>
-    <div class="qrrow">
-      <div id="qr" aria-label="QR code to join this device"></div>
-      <div><p>On the other device, tap “Scan QR code”, or type this code there.</p>
-      <button class="btn ghost" id="copyLink">Copy link</button></div>
+<section id="pair">
+  <div class="radar" aria-hidden="true">
+    <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+    <div class="static" style="width:170px;height:170px"></div>
+    <div class="static" style="width:236px;height:236px"></div>
+    <div class="me" id="meIcon"></div>
+  </div>
+  <p class="whoami"><b id="meName">This device</b><span id="meSub">Open Beam on another device to connect</span></p>
+
+<style>
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:14px;padding:4px;margin-bottom:14px}
+.seg button{min-height:44px;border:0;border-radius:11px;background:transparent;font-weight:600;color:var(--mute);cursor:pointer}
+.seg button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.panel{background:var(--card);border-radius:var(--r);padding:20px}
+.lbl{font-size:13px;color:var(--mute);margin:0 0 10px;font-weight:500;text-align:center}
+.tiles{display:flex;justify-content:center;gap:6px;margin-bottom:18px}
+.tiles span{width:clamp(38px,11vw,50px);height:clamp(50px,14vw,62px);display:grid;place-items:center;background:var(--bg);border-radius:12px;font:700 clamp(24px,7vw,32px) "Space Grotesk",sans-serif;box-shadow:inset 0 0 0 1.5px var(--line)}
+.tiles .gap{width:10px;box-shadow:none;background:none}
+.tiles.wait span:not(.gap){animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.4}}
+.qrbox{display:flex;justify-content:center;margin-bottom:16px}
+#qr{background:#fff;padding:12px;border-radius:16px;width:196px;height:196px;box-shadow:0 8px 24px -12px rgba(0,0,0,.35)}
+#qr img,#qr canvas{width:172px!important;height:172px!important}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:14px;color:var(--mute);text-align:center;margin:12px 0 0}
+.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13px;margin:18px 0 14px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.otp{display:flex;justify-content:center;gap:6px;margin-bottom:14px}
+.otp input{width:clamp(38px,11vw,50px);height:clamp(50px,14vw,60px);text-align:center;border-radius:12px;border:0;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line);font:700 26px "Space Grotesk",sans-serif;text-transform:uppercase;padding:0}
+.otp input:focus{outline:none;box-shadow:inset 0 0 0 2.5px var(--co2)}
+.otp .gap{width:10px}
+.otp.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+</style>
+  <div class="seg" role="tablist">
+    <button role="tab" id="tabMine" aria-selected="true" aria-controls="pMine">My code</button>
+    <button role="tab" id="tabJoin" aria-selected="false" aria-controls="pJoin">Connect</button>
+  </div>
+  <div class="panel" id="pMine" role="tabpanel">
+    <p class="lbl">Show this to the other device</p>
+    <div class="tiles wait" id="tiles"></div>
+    <div class="qrbox"><div id="qr" aria-label="QR code for this device"></div></div>
+    <div class="row2">
+      <button class="btn soft" id="copyLink" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Copy link</button>
+      <button class="btn soft" id="shareLink" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share link</button>
     </div>
-  </section>
-  <section class="join">
-    <h2>Join a device</h2>
-    <p>Enter the code shown on the other device.</p>
+    <p class="hint">On the other device tap <b>Connect → Scan QR code</b>.</p>
+  </div>
+  <div class="panel hide" id="pJoin" role="tabpanel">
+    <button class="btn full" id="scanBtn" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg>Scan QR code</button>
+    <div class="or">or enter the code</div>
     <form id="joinForm" autocomplete="off">
-      <input class="in" id="joinCode" maxlength="6" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="ABC123" aria-label="Other device's code">
-      <button class="btn" id="joinBtn" style="width:100%">Connect</button>
+      <div class="otp" id="otp"></div>
+      <button class="btn line full" id="joinBtn">Connect</button>
     </form>
-    <button class="btn ghost scanbtn" id="scanBtn" type="button">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></svg>
-      Scan QR code
-    </button>
-    <p class="err" id="err"></p>
-  </section>
-</div>
+  </div>
+</section>
 
 <style>
-.live{margin-top:24px}
-.peerbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-.peerbar b{font-family:"Space Grotesk",sans-serif;font-size:20px}
-.tag{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--pale);color:var(--co2);font-weight:600}
-.peerbar .btn{margin-left:auto}
-.drop{position:relative;display:grid;place-items:center;text-align:center;min-height:clamp(220px,34vh,320px);border-radius:18px;background:var(--co);color:#fff;cursor:pointer;overflow:hidden;padding:24px;transition:transform .15s}
-.drop.over{transform:scale(1.015)}
-.drop svg{position:absolute;inset:0;width:100%;height:100%;opacity:.22;pointer-events:none}
-.drop h2{margin:0 0 6px;font-size:clamp(26px,5vw,38px);line-height:1.05;position:relative}
-.drop p{margin:0;opacity:.85;position:relative}
-.drop .btn{background:#fff;color:var(--co);border-color:#fff;margin-top:16px;position:relative}
-.txt{display:flex;gap:10px;margin-top:12px}
-.txt textarea{flex:1;min-height:48px;max-height:160px;padding:11px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);resize:vertical}
+.link{background:var(--card);border-radius:var(--r);padding:18px 16px 14px;margin-top:6px}
+.devs{display:grid;grid-template-columns:minmax(0,1fr) minmax(40px,1.2fr) minmax(0,1fr);align-items:center;gap:6px}
+.dev{text-align:center}
+.dev .av{width:60px;height:60px;border-radius:50%;background:var(--co);color:#fff;display:grid;place-items:center;margin:0 auto 8px}
+.dev .av.peer{background:var(--ink);color:var(--bg)}
+.dev .av svg{width:28px;height:28px}
+.dev b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dev span{font-size:12px;color:var(--mute)}
+.beam{position:relative;height:6px;border-radius:9px;background:var(--card2);overflow:hidden;margin-bottom:34px}
+.beam i{position:absolute;top:0;width:40%;height:100%;border-radius:9px;background:linear-gradient(90deg,transparent,var(--co2),transparent);animation:flow 1.4s linear infinite}
+.beam.rev i{animation-direction:reverse}
+@keyframes flow{from{left:-40%}to{left:100%}}
+.linkfoot{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.chip{font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:var(--card2);color:var(--co2);white-space:nowrap}
+.chip.warn{color:#b26a00;background:light-dark(#fff2d6,#3a2a07)}
+.linkfoot .btn{margin-left:auto;min-height:38px;padding:8px 14px;font-size:14px}
+.drop{position:relative;display:block;text-align:center;border-radius:var(--r);background:var(--co);color:#fff;cursor:pointer;overflow:hidden;padding:30px 20px 26px;margin-top:14px;transition:transform .15s,box-shadow .15s;box-shadow:0 18px 40px -18px rgba(18,64,224,.8)}
+.drop.over{transform:scale(1.02);box-shadow:0 0 0 4px #fff,0 0 0 8px var(--co)}
+.drop .bg{position:absolute;inset:0;width:100%;height:100%;opacity:.16;pointer-events:none}
+.drop .up{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;margin:0 auto 12px;position:relative}
+.drop h2{margin:0 0 4px;font-size:clamp(22px,5vw,28px);line-height:1.1;position:relative}
+.drop p{margin:0;opacity:.85;font-size:15px;position:relative}
+.drop .pick{display:inline-flex;margin-top:16px;background:#fff;color:var(--co);border-radius:12px;padding:11px 20px;font-weight:600;position:relative}
+.msg{display:flex;gap:8px;margin-top:12px;background:var(--card);border-radius:16px;padding:6px}
+.msg textarea{flex:1;min-height:44px;max-height:140px;padding:10px 12px;border:0;background:transparent;resize:none;outline:none}
+.msg .btn{min-height:44px;width:48px;padding:0;border-radius:12px}
 </style>
-<section class="live hide" id="live">
-  <div class="peerbar">
-    <span class="dot on"></span><span>Connected to</span><b id="peerCode"></b>
-    <span class="tag" id="route">Checking route…</span>
-    <button class="btn ghost" id="discBtn">Disconnect</button>
+<section id="live" class="hide">
+  <div class="link">
+    <div class="devs">
+      <div class="dev"><div class="av" id="liveMe"></div><b id="liveMeName">This device</b><span>You</span></div>
+      <div class="beam" id="beam"><i></i></div>
+      <div class="dev"><div class="av peer" id="livePeer"></div><b id="livePeerName">Other device</b><span id="livePeerCode"></span></div>
+    </div>
+    <div class="linkfoot">
+      <span class="chip" id="route">Checking route…</span>
+      <span class="chip" id="speed" hidden></span>
+      <button class="btn line" id="discBtn" type="button">Disconnect</button>
+    </div>
   </div>
   <label class="drop" id="drop">
-    <svg viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><g stroke="#fff" stroke-width="1.2" fill="none"><path d="M-10 170 L410 30"/><path d="M-10 190 L410 50"/><path d="M-10 150 L410 10"/><path d="M-10 210 L410 70"/></g></svg>
-    <div>
-      <h2>Drop files to beam</h2>
-      <p>Any type, any size, as many as you like.</p>
-      <span class="btn">Choose files</span>
-    </div>
+    <svg class="bg" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true"><g stroke="#fff" stroke-width="1.2" fill="none"><path d="M-10 190L410 40"/><path d="M-10 215L410 65"/><path d="M-10 165L410 15"/><path d="M-10 240L410 90"/></g></svg>
+    <div class="up"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+    <h2 id="dropTitle">Drop files to send</h2>
+    <p>Photos, videos, documents — any size</p>
+    <span class="pick">Choose files</span>
     <input type="file" id="pick" multiple hidden>
   </label>
-  <form class="txt" id="txtForm">
-    <textarea id="txtIn" placeholder="Or send a link or a note…" aria-label="Text to send"></textarea>
-    <button class="btn">Send</button>
+  <form class="msg" id="txtForm">
+    <textarea id="txtIn" rows="1" placeholder="Send a link or a note…" aria-label="Text to send"></textarea>
+    <button class="btn" aria-label="Send text"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
   </form>
 </section>
 
 <style>
-.list{margin:28px 0 0;padding:0;list-style:none}
-.list h3{font:600 13px Inter,sans-serif;color:var(--mute);margin:0 0 8px}
-.item{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
-.ico{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--pale);color:var(--co2);font:700 11px "Space Grotesk",sans-serif;text-transform:uppercase}
-.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx{margin-top:22px}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.lhead h3{margin:0;font-size:18px}
+.sw{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);cursor:pointer;min-height:44px}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw .tr{width:44px;height:26px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.sw .tr::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw input:checked+.tr{background:var(--co)}
+.sw input:checked+.tr::after{transform:translateX(18px)}
+.sw input:focus-visible+.tr{outline:3px solid #ff3d7f;outline-offset:2px}
+.ioshint{font-size:14px;color:var(--mute);background:var(--card);padding:10px 14px;border-radius:12px;margin:0 0 10px}
+.list{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.item{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;background:var(--card);border-radius:16px;animation:pop .25s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.ico{position:relative;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;font:700 10px "Space Grotesk",sans-serif;text-transform:uppercase}
+.ico .dir{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:var(--bg);color:var(--ink);display:grid;place-items:center;box-shadow:0 0 0 2px var(--card)}
+.nm{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .meta{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.bar{height:5px;background:var(--pale);border-radius:9px;margin-top:6px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--co2);border-radius:9px}
-.item.done .bar i{background:var(--ok)}
-.item a.btn,.item button.btn{min-height:40px;padding:8px 14px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
-.note{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}
-.empty{color:var(--mute);font-size:15px;padding:14px 0;border-top:1px solid var(--line)}
+.bar{height:5px;background:var(--card2);border-radius:9px;margin-top:7px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--co2);border-radius:9px;transition:width .15s linear}
+.item.done .bar{display:none}
+.item.done .meta{color:var(--ok)}
+.item.fail .meta{color:var(--bad)}
+.act{display:flex;gap:6px}
+.act .btn{min-height:40px;padding:8px 14px;font-size:14px;border-radius:11px}
+.note{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:500;max-height:6.5em;overflow:hidden}
+.empty{color:var(--mute);font-size:15px;text-align:center;padding:26px 16px;border:1.5px dashed var(--line);border-radius:16px}
 </style>
-<section class="list hide" id="listBox">
-  <h3>Transfers</h3>
-  <ul class="list" id="list" style="margin:0"><li class="empty" id="empty">Nothing yet. Files you send or receive appear here.</li></ul>
+<section class="tx hide" id="listBox">
+  <div class="lhead">
+    <h3>Transfers</h3>
+    <label class="sw"><input type="checkbox" id="autoSave" checked><span class="tr"></span>Auto-save to Downloads</label>
+  </div>
+  <p class="ioshint hide" id="iosHint">On iPhone and iPad, Safari asks you to confirm each download. Tap <b>Download</b> and it goes to <b>Files → Downloads</b>.</p>
+  <ul class="list" id="list"><li class="empty" id="empty">Files you send or receive show up here.</li></ul>
 </section>
 
 <style>
-.how{margin:40px 0 0;padding:24px 0 calc(env(safe-area-inset-bottom) + 32px);border-top:1.5px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;font-size:15px;color:var(--mute)}
-.how b{display:block;color:var(--ink);font-family:"Space Grotesk",sans-serif;font-size:17px;margin-bottom:4px}
-@media(max-width:640px){.how{grid-template-columns:1fr}}
+.how{margin-top:34px;display:grid;gap:10px}
+.how div{display:flex;gap:12px;align-items:flex-start;font-size:14px;color:var(--mute)}
+.how svg{flex:none;color:var(--co2);margin-top:2px}
+.how b{color:var(--ink)}
 </style>
 <footer class="how">
-  <div><b>Direct</b>Files travel straight between devices over an encrypted WebRTC link. On the same Wi-Fi they never leave your network.</div>
-  <div><b>Fast</b>Large chunks with flow control keep the link full. Speed is limited by your Wi-Fi, not a server.</div>
-  <div><b>Everywhere</b>Works in Safari on iPhone and iPad, Chrome on Android, and Edge or Chrome on Windows. Keep both screens open while sending.</div>
+  <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Private.</b> Files go straight between your devices, encrypted. Nothing is uploaded or stored.</span></div>
+  <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg><span><b>Fast.</b> On the same Wi-Fi, files stay on your local network at full speed.</span></div>
+  <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span><b>Keep both screens open</b> while sending — phones pause pages in the background.</span></div>
 </footer>
-</main>
+</div>
 
+<style>
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:60;display:grid;gap:8px;width:min(92vw,440px);pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:15px;box-shadow:0 10px 30px -8px rgba(0,0,0,.4);animation:pop .2s ease-out}
+.toast.bad{background:var(--bad);color:#fff}
+.scan{position:fixed;inset:0;z-index:50;background:#05070e;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);color:#fff}
+.vf{position:relative;width:min(88vw,420px);aspect-ratio:1;border-radius:24px;overflow:hidden;background:#111}
+.vf video{width:100%;height:100%;object-fit:cover;display:block}
+.vf .frame{position:absolute;inset:14%;border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.4)}
+.vf .ln{position:absolute;left:14%;right:14%;top:50%;height:2px;background:#5b80ff;box-shadow:0 0 12px #5b80ff;animation:sweep 2s ease-in-out infinite}
+@keyframes sweep{0%,100%{transform:translateY(-110px)}50%{transform:translateY(110px)}}
+.scan p{margin:18px 0;text-align:center;max-width:32ch;opacity:.9}
+.scan .btn{background:#fff;color:#0b0d14}
+</style>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="scan hide" id="scan" role="dialog" aria-modal="true" aria-label="Scan QR code">
   <div class="vf"><video id="cam" playsinline muted autoplay></video><div class="frame"></div><div class="ln"></div></div>
   <p id="scanMsg">Point the camera at the QR code on the other device.</p>
@@ -182,79 +257,133 @@ const PREFIX='beam-v1-';
 const ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const HIGH=8*1024*1024, LOW=1*1024*1024;
 let peer=null, conn=null, dc=null, myCode='', chunk=65536;
-const sendQ=[]; let sending=false;
-let rx=null; // current incoming file
-let wake=null;
+const sendQ=[]; let sending=false, rx=null, wake=null;
+let bytesWin=0, lastTick=performance.now();
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB';
 const fmtT=s=>!isFinite(s)?'':s<60?Math.ceil(s)+'s':Math.floor(s/60)+'m '+Math.ceil(s%60)+'s';
-const ext=n=>{const m=/\.([a-z0-9]{1,4})$/i.exec(n);return m?m[1]:'file'};
+const ext=n=>{const m=/\.([a-z0-9]{1,4})$/i.exec(n);return m?m[1].toLowerCase():'file'};
 const genCode=()=>{const a=new Uint32Array(6);crypto.getRandomValues(a);return [...a].map(x=>ALPHA[x%ALPHA.length]).join('')};
-const clean=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+const clean=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
 
+/* ---------- device identity ---------- */
+const UA=navigator.userAgent;
+const IOS=/iP(hone|ad|od)/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+const ME=(()=>{
+  if(/iPad/.test(UA)||(IOS&&!/iPhone|iPod/.test(UA)))return{name:'iPad',kind:'tablet'};
+  if(/iPhone|iPod/.test(UA))return{name:'iPhone',kind:'phone'};
+  if(/Android/.test(UA))return /Mobile/.test(UA)?{name:'Android phone',kind:'phone'}:{name:'Android tablet',kind:'tablet'};
+  if(/Windows/.test(UA))return{name:'Windows PC',kind:'desktop'};
+  if(/Mac/.test(UA))return{name:'Mac',kind:'desktop'};
+  if(/CrOS/.test(UA))return{name:'Chromebook',kind:'desktop'};
+  return{name:'Computer',kind:'desktop'};
+})();
+const ICON={
+  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>',
+  tablet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg>',
+  desktop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M1.5 20h21"/></svg>'
+};
+$('meIcon').innerHTML=ICON[ME.kind];$('liveMe').innerHTML=ICON[ME.kind];
+$('meName').textContent=ME.name;$('liveMeName').textContent=ME.name;
+$('livePeer').innerHTML=ICON.phone;
+$('dropTitle').textContent=TOUCH?'Tap to send files':'Drop files to send';
+
+/* ---------- small UI helpers ---------- */
 function setState(t,cls){$('stateTxt').textContent=t;$('dot').className='dot '+(cls||'')}
-function err(t){$('err').textContent=t||''}
+function toast(t,bad){const d=document.createElement('div');d.className='toast'+(bad?' bad':'');d.textContent=t;$('toasts').append(d);setTimeout(()=>d.remove(),bad?5000:2600)}
+function tab(which){
+  const mine=which==='mine';
+  $('tabMine').setAttribute('aria-selected',mine);$('tabJoin').setAttribute('aria-selected',!mine);
+  $('pMine').classList.toggle('hide',!mine);$('pJoin').classList.toggle('hide',mine);
+}
+$('tabMine').onclick=()=>tab('mine');$('tabJoin').onclick=()=>tab('join');
+tab(TOUCH?'join':'mine');
+
+function renderTiles(code,wait){
+  const c=(code||'······').split('');
+  $('tiles').innerHTML=c.map((x,i)=>(i===3?'<span class="gap"></span>':'')+`<span>${esc(x)}</span>`).join('');
+  $('tiles').classList.toggle('wait',!!wait);
+}
+renderTiles('',true);
+
+/* code entry boxes */
+const otp=$('otp');
+otp.innerHTML=[0,1,2,3,4,5].map(i=>(i===3?'<span class="gap"></span>':'')+`<input maxlength="1" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Code character ${i+1}">`).join('');
+const boxes=[...otp.querySelectorAll('input')];
+const otpVal=()=>boxes.map(b=>b.value).join('');
+function fillOtp(s,from=0){const v=clean(s);for(let i=0;i<v.length&&from+i<6;i++)boxes[from+i].value=v[i];const n=Math.min(5,from+v.length);boxes[n].focus();if(otpVal().length===6)join(otpVal())}
+boxes.forEach((b,i)=>{
+  b.addEventListener('input',()=>{const v=clean(b.value);b.value='';if(v)fillOtp(v,i)});
+  b.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!b.value&&i>0){boxes[i-1].value='';boxes[i-1].focus();e.preventDefault()}else if(e.key==='ArrowLeft'&&i>0)boxes[i-1].focus();else if(e.key==='ArrowRight'&&i<5)boxes[i+1].focus()});
+  b.addEventListener('paste',e=>{e.preventDefault();fillOtp((e.clipboardData||window.clipboardData).getData('text'),i)});
+  b.addEventListener('focus',()=>b.select());
+});
+function badCode(msg){otp.classList.remove('shake');void otp.offsetWidth;otp.classList.add('shake');toast(msg,true)}
 
 async function lockWake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}}
 function unlockWake(){try{wake&&wake.release()}catch(e){}wake=null}
+const myLink=()=>location.origin+location.pathname+'#'+myCode;
 
+/* ---------- connection ---------- */
 function start(code){
   myCode=code||genCode();
   setState('Starting…');
   peer=new Peer(PREFIX+myCode,{debug:0});
   peer.on('open',()=>{
-    $('myCode').textContent=myCode;$('myCode').classList.remove('wait');
-    setState('Ready','on');
-    const link=location.origin+location.pathname+'#'+myCode;
+    renderTiles(myCode,false);setState('Ready','on');
     $('qr').innerHTML='';
-    try{new QRCode($('qr'),{text:link,width:132,height:132,correctLevel:QRCode.CorrectLevel.M})}catch(e){}
+    try{new QRCode($('qr'),{text:myLink(),width:172,height:172,correctLevel:QRCode.CorrectLevel.M})}catch(e){}
     const h=clean(location.hash.slice(1));
     if(h&&h!==myCode&&!conn){history.replaceState(null,'',location.pathname);join(h)}
   });
-  peer.on('connection',c=>{ if(conn&&conn.open){c.on('open',()=>c.close());return} attach(c) });
-  peer.on('disconnected',()=>{setState('Reconnecting…');setTimeout(()=>{try{peer.reconnect()}catch(e){}},800)});
+  peer.on('connection',c=>{if(conn&&conn.open){c.on('open',()=>c.close());return}attach(c)});
+  peer.on('disconnected',()=>{if(!peer.destroyed){setState('Reconnecting…');setTimeout(()=>{try{peer.reconnect()}catch(e){}},800)}});
   peer.on('error',e=>{
     if(e.type==='unavailable-id'){peer.destroy();start();return}
-    if(e.type==='peer-unavailable'){err('No device found with that code. Check it and make sure Beam is open there.');$('joinBtn').disabled=false;return}
-    if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){setState('Offline','off');err('Can’t reach the pairing service. Check your internet connection.');return}
-    err('Connection problem: '+e.type);$('joinBtn').disabled=false;
+    $('joinBtn').disabled=false;$('joinBtn').textContent='Connect';
+    if(e.type==='peer-unavailable'){badCode('No device found with that code. Make sure Beam is open there.');setState('Ready','on');return}
+    if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){setState('Offline','off');toast('Can’t reach the pairing service. Check your internet.',true);return}
+    toast('Connection problem: '+e.type,true);
   });
 }
 
 function join(code){
   code=clean(code);
-  if(code.length!==6){err('Codes are 6 characters.');return}
-  if(code===myCode){err('That’s this device’s own code. Enter the other one.');return}
-  err('');$('joinBtn').disabled=true;setState('Connecting…');
+  if(code.length!==6){badCode('Codes are 6 characters.');return}
+  if(code===myCode){badCode('That’s this device’s own code. Enter the other one.');return}
+  if(!peer||!peer.open){toast('Still starting up — try again in a second.',true);return}
+  $('joinBtn').disabled=true;$('joinBtn').textContent='Connecting…';setState('Connecting…');
   attach(peer.connect(PREFIX+code,{reliable:true,serialization:'raw'}));
-  setTimeout(()=>{if(!conn||!conn.open){$('joinBtn').disabled=false;if(!$('err').textContent)err('Still trying… make sure both devices have Beam open.')}},12000);
+  setTimeout(()=>{if(!conn||!conn.open){$('joinBtn').disabled=false;$('joinBtn').textContent='Connect'}},12000);
 }
 
 function attach(c){
   conn=c;
   c.on('open',()=>{
-    dc=c.dataChannel; dc.binaryType='arraybuffer';
-    dc.bufferedAmountLowThreshold=LOW;
+    dc=c.dataChannel;dc.binaryType='arraybuffer';dc.bufferedAmountLowThreshold=LOW;
     const max=c.peerConnection&&c.peerConnection.sctp&&c.peerConnection.sctp.maxMessageSize;
     chunk=Math.max(16384,Math.min(256*1024,max||65536));
-    $('peerCode').textContent=c.peer.replace(PREFIX,'');
-    $('pairBox').classList.add('hide');$('live').classList.remove('hide');$('listBox').classList.remove('hide');
-    $('joinBtn').disabled=false;err('');setState('Connected','on');
+    const code=c.peer.replace(PREFIX,'');
+    $('livePeerName').textContent='Device';$('livePeerCode').textContent=code;$('livePeer').innerHTML=ICON.phone;
+    dc.send(JSON.stringify({t:'hello',name:ME.name,kind:ME.kind}));
+    $('pair').classList.add('hide');$('live').classList.remove('hide');$('listBox').classList.remove('hide');
+    $('joinBtn').disabled=false;$('joinBtn').textContent='Connect';boxes.forEach(b=>b.value='');
+    setState('Connected','on');toast('Connected');
+    if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
     detectRoute();
   });
-  c.on('data',onData);
-  c.on('close',onClose);
-  c.on('error',()=>onClose());
+  c.on('data',onData);c.on('close',onClose);c.on('error',()=>onClose());
 }
 
 function onClose(){
   if(!conn)return;
   conn=null;dc=null;sendQ.length=0;sending=false;
-  if(rx){rx.row.meta('Interrupted');rx=null}
-  $('live').classList.add('hide');$('pairBox').classList.remove('hide');
-  setState(peer&&!peer.disconnected?'Ready':'Offline',peer&&!peer.disconnected?'on':'off');
-  unlockWake();
+  if(rx){rx.row.fail('Interrupted');rx=null}
+  $('live').classList.add('hide');$('pair').classList.remove('hide');
+  const ok=peer&&!peer.disconnected;setState(ok?'Ready':'Offline',ok?'on':'off');
+  toast('Disconnected');unlockWake();
 }
 
 async function detectRoute(){
@@ -266,38 +395,55 @@ async function detectRoute(){
     if(!pair)st.forEach(s=>{if(s.type==='candidate-pair'&&(s.selected||s.nominated)&&s.state==='succeeded')pair=s});
     const loc=pair&&st.get(pair.localCandidateId),rem=pair&&st.get(pair.remoteCandidateId);
     const types=[loc&&loc.candidateType,rem&&rem.candidateType];
-    t.textContent=types.includes('relay')?'Relayed — slower':types.every(x=>x==='host')?'Direct · local network':pair?'Direct · internet':'Direct';
+    if(types.includes('relay')){t.textContent='Relayed · slower';t.classList.add('warn')}
+    else t.textContent=types.every(x=>x==='host')?'Direct · same Wi-Fi':pair?'Direct · internet':'Direct';
   }catch(e){t.textContent='Direct'}
 }
 
+/* live speed chip */
+setInterval(()=>{
+  const now=performance.now(),s=(now-lastTick)/1000;lastTick=now;
+  const busy=sending||rx;$('speed').hidden=!busy;
+  $('beam').classList.toggle('rev',!!rx&&!sending);
+  if(busy)$('speed').textContent=fmt(bytesWin/s)+'/s';
+  bytesWin=0;
+},700);
+
 /* ---------- transfer list ---------- */
+const CAT=[[/^(jpe?g|png|gif|webp|heic|heif|bmp|svg|avif)$/,'#e2456b','img'],[/^(mp4|mov|m4v|avi|mkv|webm|3gp)$/,'#7c3aed','vid'],[/^(mp3|m4a|wav|aac|flac|ogg|opus)$/,'#f08c00','aud'],[/^(pdf)$/,'#d9361e','pdf'],[/^(zip|rar|7z|tar|gz|apk|ipa|exe|msi|dmg)$/,'#5b6478','zip'],[/^(docx?|xlsx?|pptx?|txt|csv|rtf|odt|pages|key|numbers)$/,'#1d7af2','doc']];
+const catOf=n=>{const e=ext(n);for(const [re,col] of CAT)if(re.test(e))return{col,e};return{col:'#3c4660',e}};
+const ARROW={out:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',in:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>'};
+function prep(){$('empty')&&$('empty').remove()}
 function addRow(dir,name,size){
-  $('empty')&&$('empty').remove();
+  prep();const c=catOf(name);
   const li=document.createElement('li');li.className='item';
-  li.innerHTML=`<div class="ico">${esc(ext(name))}</div><div><div class="nm"></div><div class="meta"></div><div class="bar"><i></i></div></div><div class="act"></div>`;
-  li.querySelector('.nm').textContent=(dir==='out'?'↑ ':'↓ ')+name;
+  li.innerHTML=`<div class="ico" style="background:${c.col}">${esc(c.e.slice(0,4))}<span class="dir">${ARROW[dir]}</span></div><div><div class="nm"></div><div class="meta"></div><div class="bar"><i></i></div></div><div class="act"></div>`;
+  li.querySelector('.nm').textContent=name;
   $('list').prepend(li);
   const bar=li.querySelector('.bar i'),meta=li.querySelector('.meta'),act=li.querySelector('.act');
-  return{li,size,t0:performance.now(),
+  meta.textContent=(dir==='out'?'Waiting · ':'Receiving · ')+fmt(size);
+  return{li,size,t0:performance.now(),act,
     meta:t=>meta.textContent=t,
-    prog(n){const p=size?n/size:1;bar.style.width=(p*100).toFixed(1)+'%';const s=(performance.now()-this.t0)/1000,sp=n/Math.max(s,.001);meta.textContent=`${fmt(n)} of ${fmt(size)} · ${fmt(sp)}/s${p<1?' · '+fmtT((size-n)/sp)+' left':''}`},
-    done(extra){bar.style.width='100%';li.classList.add('done');const s=(performance.now()-this.t0)/1000;meta.textContent=`${fmt(size)} · ${s<.1?'instant':s.toFixed(1)+'s'} · avg ${fmt(size/Math.max(s,.001))}/s${extra?' · '+extra:''}`},
-    act};
+    prog(n){const p=size?n/size:1;bar.style.width=(p*100).toFixed(1)+'%';const s=(performance.now()-this.t0)/1000,sp=n/Math.max(s,.001);meta.textContent=`${Math.floor(p*100)}% · ${fmt(n)} of ${fmt(size)}${p<1&&s>.5?' · '+fmtT((size-n)/sp)+' left':''}`},
+    done(extra){li.classList.add('done');const s=(performance.now()-this.t0)/1000;meta.textContent=`✓ ${fmt(size)} · ${s<.1?'instant':s.toFixed(1)+'s'}${s>=.1?' · '+fmt(size/s)+'/s':''}${extra?' · '+extra:''}`},
+    fail(t){li.classList.add('fail');meta.textContent=t}};
 }
 function addNote(dir,text){
-  $('empty')&&$('empty').remove();
+  prep();
   const li=document.createElement('li');li.className='item done';
-  li.innerHTML=`<div class="ico">txt</div><div><div class="nm note"></div><div class="meta">${dir==='out'?'Sent':'Received'} text</div></div><div class="act"><button class="btn ghost">Copy</button></div>`;
+  li.innerHTML=`<div class="ico" style="background:var(--co)">txt<span class="dir">${ARROW[dir]}</span></div><div><div class="nm note"></div><div class="meta">${dir==='out'?'Sent':'Received'} text</div></div><div class="act"><button class="btn soft" type="button">Copy</button></div>`;
   li.querySelector('.note').textContent=text;
   const b=li.querySelector('button');
-  b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch(e){b.textContent='Select & copy'}setTimeout(()=>b.textContent='Copy',1600)};
-  if(/^https?:\/\/\S+$/.test(text.trim())){const a=document.createElement('a');a.className='btn';a.href=text.trim();a.target='_blank';a.rel='noopener';a.textContent='Open';a.style.marginLeft='6px';li.querySelector('.act').append(a)}
+  b.onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('Copied')}catch(e){toast('Couldn’t copy — select the text instead',true)}};
+  const u=text.trim();
+  if(/^https?:\/\/\S+$/.test(u)){const a=document.createElement('a');a.className='btn';a.href=u;a.target='_blank';a.rel='noopener';a.textContent='Open';li.querySelector('.act').append(a)}
   $('list').prepend(li);
+  if(dir==='in')toast('New message received');
 }
 
 /* ---------- sending ---------- */
-function queue(files){for(const f of files)sendQ.push({f,row:addRow('out',f.name,f.size)});pump()}
-function waitLow(){return new Promise(r=>{if(!dc||dc.bufferedAmount<=LOW)return r();const h=()=>{dc&&dc.removeEventListener('bufferedamountlow',h);r()};dc.addEventListener('bufferedamountlow',h);const iv=setInterval(()=>{if(!dc||dc.bufferedAmount<=LOW){clearInterval(iv);h()}},200)})}
+function queue(files){if(!dc)return;for(const f of files)sendQ.push({f,row:addRow('out',f.name,f.size)});pump()}
+function waitLow(){return new Promise(r=>{if(!dc||dc.bufferedAmount<=LOW)return r();let done=false;const h=()=>{if(done)return;done=true;clearInterval(iv);dc&&dc.removeEventListener('bufferedamountlow',h);r()};dc.addEventListener('bufferedamountlow',h);const iv=setInterval(()=>{if(!dc||dc.bufferedAmount<=LOW)h()},200)})}
 async function pump(){
   if(sending||!dc)return;sending=true;lockWake();
   while(sendQ.length&&dc){
@@ -310,14 +456,14 @@ async function pump(){
         if(off<f.size)next=f.slice(off,off+chunk).arrayBuffer();
         if(dc.bufferedAmount>HIGH)await waitLow();
         if(!dc)throw 0;
-        dc.send(buf);
-        const now=performance.now();if(now-last>120){row.prog(off-dc.bufferedAmount>0?off-dc.bufferedAmount:0);last=now}
+        dc.send(buf);bytesWin+=buf.byteLength;
+        const now=performance.now();if(now-last>120){row.prog(Math.max(0,off-dc.bufferedAmount));last=now}
       }
       dc.send(JSON.stringify({t:'end'}));
       await waitLow();
       while(dc&&dc.bufferedAmount>0){row.prog(f.size-dc.bufferedAmount);await new Promise(r=>setTimeout(r,60))}
       row.done('sent');
-    }catch(e){row.meta('Failed — connection lost');break}
+    }catch(e){row.fail('Failed — connection lost');break}
   }
   sending=false;if(!rx)unlockWake();
 }
@@ -326,7 +472,8 @@ async function pump(){
 function onData(d){
   if(typeof d==='string'){
     let m;try{m=JSON.parse(d)}catch(e){return}
-    if(m.t==='meta'){rx={name:String(m.name||'file'),size:+m.size||0,type:String(m.type||''),parts:[],got:0,last:0,row:addRow('in',String(m.name||'file'),+m.size||0)};lockWake();if(!rx.size)finish()}
+    if(m.t==='hello'){const k=ICON[m.kind]?m.kind:'phone';$('livePeer').innerHTML=ICON[k];$('livePeerName').textContent=String(m.name||'Device').slice(0,40)}
+    else if(m.t==='meta'){const name=String(m.name||'file');rx={name,size:+m.size||0,type:String(m.type||''),parts:[],got:0,last:0,row:addRow('in',name,+m.size||0)};rx.row.t0=performance.now();lockWake();if(!rx.size)finish()}
     else if(m.t==='end'){rx&&finish()}
     else if(m.t==='text'){addNote('in',String(m.text||''))}
     return;
@@ -334,35 +481,28 @@ function onData(d){
   if(!rx)return;
   const buf=d instanceof ArrayBuffer?d:d.buffer?d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength):null;
   if(!buf)return;
-  rx.parts.push(buf);rx.got+=buf.byteLength;
+  rx.parts.push(buf);rx.got+=buf.byteLength;bytesWin+=buf.byteLength;
   const now=performance.now();if(now-rx.last>120){rx.row.prog(rx.got);rx.last=now}
 }
 function finish(){
   const r=rx;rx=null;
   const blob=new Blob(r.parts,{type:r.type||'application/octet-stream'});r.parts=null;
   const url=URL.createObjectURL(blob);
-  r.row.done('received');
   const a=document.createElement('a');a.className='btn';a.href=url;a.download=r.name;a.textContent='Save';
+  if(/^(image|video|audio)\/|pdf$/.test(r.type)){const v=document.createElement('a');v.className='btn soft';v.href=url;v.target='_blank';v.rel='noopener';v.textContent='Open';r.row.act.append(v)}
   r.row.act.append(a);
-  if(/^(image|video|audio)\/|pdf$/.test(r.type)){const v=document.createElement('a');v.className='btn ghost';v.href=url;v.target='_blank';v.rel='noopener';v.textContent='Open';v.style.marginLeft='6px';r.row.act.append(v)}
+  if($('autoSave').checked){
+    try{a.click();r.row.done(IOS?'tap Download to save':'saved');a.textContent='Save again';a.className='btn soft'}
+    catch(e){r.row.done()}
+  }else r.row.done();
   if(!sending)unlockWake();
 }
 
-/* ---------- UI wiring ---------- */
-$('joinForm').addEventListener('submit',e=>{e.preventDefault();join($('joinCode').value)});
-$('joinCode').addEventListener('input',e=>{const v=clean(e.target.value);if(v!==e.target.value)e.target.value=v;err('')});
-$('copyLink').addEventListener('click',async()=>{const l=location.origin+location.pathname+'#'+myCode;try{await navigator.clipboard.writeText(l);$('copyLink').textContent='Copied'}catch(e){$('copyLink').textContent=l}setTimeout(()=>$('copyLink').textContent='Copy link',2000)});
-$('discBtn').addEventListener('click',()=>{try{conn&&conn.close()}catch(e){}onClose()});
-$('pick').addEventListener('change',e=>{queue([...e.target.files]);e.target.value=''});
-const drop=$('drop');
-['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
-['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
-drop.addEventListener('drop',e=>{const fs=[...(e.dataTransfer.files||[])];if(fs.length)queue(fs)});
-document.addEventListener('paste',e=>{if(!dc||e.target.id==='txtIn')return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(fs.length)queue(fs)});
-$('txtForm').addEventListener('submit',e=>{e.preventDefault();const t=$('txtIn').value;if(!t.trim()||!dc)return;dc.send(JSON.stringify({t:'text',text:t}));addNote('out',t);$('txtIn').value=''});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(sending||rx))lockWake()});
-window.addEventListener('beforeunload',e=>{if(sending||rx){e.preventDefault();e.returnValue=''}});
-window.addEventListener('hashchange',()=>{const h=clean(location.hash.slice(1));if(h&&!conn&&peer&&peer.open)join(h)});
+/* ---------- auto-save setting ---------- */
+try{const v=localStorage.getItem('beam.autoSave');if(v!==null)$('autoSave').checked=v==='1'}catch(e){}
+const syncHint=()=>$('iosHint').classList.toggle('hide',!(IOS&&$('autoSave').checked));
+$('autoSave').addEventListener('change',e=>{try{localStorage.setItem('beam.autoSave',e.target.checked?'1':'0')}catch(x){}syncHint()});
+syncHint();
 
 /* ---------- in-app QR scanner ---------- */
 let stream=null,scanning=false,detector=null;
@@ -370,11 +510,10 @@ const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequen
 function codeFrom(txt){txt=String(txt||'').trim();const i=txt.lastIndexOf('#');return clean(i>=0?txt.slice(i+1):txt)}
 function loadJsQR(){return window.jsQR?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';s.onload=ok;s.onerror=no;document.head.append(s)})}
 async function openScan(){
-  err('');
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){err('Camera isn’t available here. Open Beam over HTTPS, or type the code.');return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Camera isn’t available here. Open Beam over HTTPS, or type the code.',true);return}
   $('scan').classList.remove('hide');$('scanMsg').textContent='Starting camera…';
   try{
-    if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('qr_code'))detector=new BarcodeDetector({formats:['qr_code']})}catch(e){}}
+    if(!detector&&'BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('qr_code'))detector=new BarcodeDetector({formats:['qr_code']})}catch(e){}}
     if(!detector)await loadJsQR();
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
     const v=$('cam');v.srcObject=stream;await v.play();
@@ -382,7 +521,7 @@ async function openScan(){
     scanning=true;tick();
   }catch(e){
     closeScan();
-    err(e&&e.name==='NotAllowedError'?'Camera permission was denied. Allow it in your browser settings, or type the code.':e&&e.name==='NotFoundError'?'No camera found on this device. Type the code instead.':'Couldn’t start the camera. Type the code instead.');
+    toast(e&&e.name==='NotAllowedError'?'Camera permission was denied. Allow it in settings, or type the code.':e&&e.name==='NotFoundError'?'No camera found. Type the code instead.':'Couldn’t start the camera. Type the code instead.',true);
   }
 }
 async function tick(){
@@ -402,11 +541,12 @@ async function tick(){
   }catch(e){}
   if(txt){
     const c=codeFrom(txt);
-    if(c.length===6){if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}closeScan();$('joinCode').value=c;join(c);return}
+    if(c.length===6){if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}closeScan();fillOtpSilently(c);join(c);return}
     $('scanMsg').textContent='That QR code isn’t a Beam code. Try again.';
   }
   setTimeout(()=>requestAnimationFrame(tick),90);
 }
+function fillOtpSilently(c){boxes.forEach((b,i)=>b.value=c[i]||'')}
 function closeScan(){
   scanning=false;
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
@@ -415,10 +555,32 @@ function closeScan(){
 $('scanBtn').addEventListener('click',openScan);
 $('scanClose').addEventListener('click',closeScan);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scanning)closeScan()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&scanning)closeScan()});
 
-if(!window.Peer){setState('Offline','off');err('Couldn’t load the connection library. Check your internet connection and reload.')}
-else if(!window.RTCPeerConnection){setState('Unsupported','off');err('This browser doesn’t support direct transfers. Try Safari, Chrome or Edge.')}
+/* ---------- UI wiring ---------- */
+$('joinForm').addEventListener('submit',e=>{e.preventDefault();join(otpVal())});
+$('copyLink').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(myLink());toast('Link copied')}catch(e){toast(myLink())}});
+if(navigator.share)$('shareLink').addEventListener('click',()=>navigator.share({title:'Beam',text:'Connect to my device on Beam',url:myLink()}).catch(()=>{}));
+else $('shareLink').classList.add('hide');
+if(!navigator.share)$('copyLink').style.gridColumn='1 / -1';
+$('discBtn').addEventListener('click',()=>{try{conn&&conn.close()}catch(e){}onClose()});
+$('pick').addEventListener('change',e=>{queue([...e.target.files]);e.target.value=''});
+const drop=$('drop');
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>{const fs=[...(e.dataTransfer.files||[])];if(fs.length)queue(fs)});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();if(dc){const fs=[...(e.dataTransfer.files||[])];if(fs.length)queue(fs)}});
+document.addEventListener('paste',e=>{if(!dc||e.target.id==='txtIn')return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(fs.length)queue(fs)});
+const ta=$('txtIn');
+ta.addEventListener('input',()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,140)+'px'});
+ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!TOUCH){e.preventDefault();$('txtForm').requestSubmit()}});
+$('txtForm').addEventListener('submit',e=>{e.preventDefault();const t=ta.value;if(!t.trim()||!dc)return;dc.send(JSON.stringify({t:'text',text:t}));addNote('out',t);ta.value='';ta.style.height=''});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(sending||rx))lockWake();if(document.visibilityState==='hidden'&&scanning)closeScan()});
+window.addEventListener('beforeunload',e=>{if(sending||rx){e.preventDefault();e.returnValue=''}});
+window.addEventListener('hashchange',()=>{const h=clean(location.hash.slice(1));if(h&&!conn&&peer&&peer.open)join(h)});
+
+if(!window.Peer){setState('Offline','off');toast('Couldn’t load Beam. Check your internet and reload.',true)}
+else if(!window.RTCPeerConnection){setState('Unsupported','off');toast('This browser can’t do direct transfers. Try Safari, Chrome or Edge.',true)}
 else start();
 }
 </script>
